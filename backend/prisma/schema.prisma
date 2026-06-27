@@ -1,0 +1,165 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Defaulting to SQLite for local development to keep everything contained in E: drive.
+// To use PostgreSQL, change provider to "postgresql" and url to env("DATABASE_URL").
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id               String          @id @default(uuid())
+  email            String          @unique
+  password         String
+  name             String
+  department       String
+  academicYear     String          // e.g., "1st Year", "4th Year"
+  avatar           String?
+  trustScore       Float           @default(5.0)
+  isVerified       Boolean         @default(false)
+  badges           String          @default("helpful_student") // comma-separated badges, e.g. "HELPFUL,COMMUNITY"
+  createdAt        DateTime        @default(now())
+
+  // Relationships
+  resources        Resource[]      @relation("UserResources")
+  borrowRequests   BorrowRequest[] @relation("UserBorrowRequests")
+  ratingsGiven     Rating[]        @relation("RatingsGiven")
+  ratingsReceived  Rating[]        @relation("RatingsReceived")
+  messagesSent     Message[]       @relation("MessagesSent")
+  messagesReceived Message[]       @relation("MessagesReceived")
+  notifications    Notification[]  @relation("UserNotifications")
+  reportsFiled     Report[]        @relation("ReportsFiled")
+  reportsAgainst   Report[]        @relation("ReportsAgainst")
+}
+
+model Resource {
+  id                 String          @id @default(uuid())
+  title              String
+  description        String
+  category           String          // ACADEMIC, ELECTRONICS, PROJECT_COMPONENTS, HOSTEL_ESSENTIALS, SPORTS
+  condition          String          // NEW, LIKE_NEW, GOOD, FAIR
+  status             String          @default("AVAILABLE") // AVAILABLE, RESERVED, BORROWED, DONATED
+  image              String?         // Image path or base64
+  availabilityPeriod String          // e.g. "1 Week", "Semester"
+  isDonation         Boolean         @default(false)
+  isPassDown         Boolean         @default(false)
+  lookingFor         String?         // For Exchange (item wanted in swap)
+  createdAt          DateTime        @default(now())
+
+  // Owner
+  ownerId            String
+  owner              User            @relation("UserResources", fields: [ownerId], references: [id])
+
+  // Relationships
+  borrowRequests     BorrowRequest[]
+  ratings            Rating[]
+  reports            Report[]
+  offeredExchanges   Exchange[]      @relation("OfferedResource")
+  targetExchanges    Exchange[]      @relation("TargetResource")
+}
+
+model BorrowRequest {
+  id           String   @id @default(uuid())
+  purpose      String
+  duration     String
+  message      String?
+  status       String   @default("PENDING") // PENDING, APPROVED, REJECTED, RETURNED
+  createdAt    DateTime @default(now())
+
+  // Borrower
+  borrowerId   String
+  borrower     User     @relation("UserBorrowRequests", fields: [borrowerId], references: [id])
+
+  // Resource
+  resourceId   String
+  resource     Resource @relation(fields: [resourceId], references: [id])
+}
+
+model Rating {
+  id             String   @id @default(uuid())
+  quality        Int      // 1 to 5
+  cooperation    Int      // 1 to 5
+  responsibility Int      // 1 to 5
+  comment        String?
+  createdAt      DateTime @default(now())
+
+  // Reviewer
+  reviewerId     String
+  reviewer       User     @relation("RatingsGiven", fields: [reviewerId], references: [id])
+
+  // Reviewee
+  revieweeId     String
+  reviewee       User     @relation("RatingsReceived", fields: [revieweeId], references: [id])
+
+  // Resource
+  resourceId     String
+  resource       Resource @relation(fields: [resourceId], references: [id])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  message    String
+  imageUrl   String?
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Sender
+  senderId   String
+  sender     User     @relation("MessagesSent", fields: [senderId], references: [id])
+
+  // Receiver
+  receiverId String
+  receiver   User     @relation("MessagesReceived", fields: [receiverId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String   // REQUEST, MESSAGE, DONATION, SYSTEM
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // User to receive
+  userId    String
+  user      User     @relation("UserNotifications", fields: [userId], references: [id])
+}
+
+model Report {
+  id             String   @id @default(uuid())
+  reason         String
+  status         String   @default("PENDING") // PENDING, INVESTIGATING, RESOLVED, DISMISSED
+  createdAt      DateTime @default(now())
+
+  // Reporter
+  reporterId     String
+  reporter       User     @relation("ReportsFiled", fields: [reporterId], references: [id])
+
+  // Reported User
+  reportedUserId String
+  reportedUser   User     @relation("ReportsAgainst", fields: [reportedUserId], references: [id])
+
+  // Optional associated resource
+  resourceId     String?
+  resource       Resource? @relation(fields: [resourceId], references: [id])
+}
+
+model Exchange {
+  id                  String   @id @default(uuid())
+  status              String   @default("PENDING") // PENDING, APPROVED, REJECTED, COMPLETED
+  createdAt           DateTime @default(now())
+
+  // Offering item
+  offeredResourceId   String
+  offeredResource     Resource @relation("OfferedResource", fields: [offeredResourceId], references: [id])
+
+  // Desired item
+  targetResourceId    String
+  targetResource      Resource @relation("TargetResource", fields: [targetResourceId], references: [id])
+}
+

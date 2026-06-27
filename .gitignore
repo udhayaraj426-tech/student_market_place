@@ -1,0 +1,51 @@
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Local configuration / Environment variables
+.env
+**/.env
+.env*.local
+jwt_secret.txt
+**/jwt_secret.txt
+
+# IDE / Editor folders
+.vscode/
+.idea/
+.project
+.classpath
+.settings/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build and distribution directories
+dist/
+**/dist/
+build/
+**/build/
+out/
+**/out/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads / user generated media
+uploads/
+**/uploads/
